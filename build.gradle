@@ -1,17 +1,17 @@
 buildscript {
     repositories {
-        jcenter()
+        mavenCentral()
         google()
     }
 
     dependencies {
-        classpath 'com.android.tools.build:gradle:3.5.1'
+        classpath 'com.android.tools.build:gradle:8.13.2'
     }
 }
 
 allprojects {
     repositories {
-        jcenter()
+        mavenCentral()
         google()
     }
 }
@@ -19,26 +19,32 @@ allprojects {
 apply plugin: 'com.android.application'
 
 android {
-    compileSdkVersion 28
-    buildToolsVersion '28.0.3'
+    compileSdkVersion 35
+    namespace = "org.billthefarmer.pollen"
 
     defaultConfig {
         applicationId "org.billthefarmer.pollen"
-        minSdkVersion 14
-        targetSdkVersion 22
+        minSdkVersion 21
+        targetSdkVersion 35
         versionCode 1
         versionName "1.0"
+        buildConfigField "long", "BUILT", System.currentTimeMillis() + "L"
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     lintOptions {
-        disable 'IconDensities', 'ExpiredTargetSdkVersion'
+        disable 'ScopedStorage', 'ExpiredTargetSdkVersion', 'NonConstantResourceId',
+		'OldTargetApi', 'AndroidGradlePluginVersion' , 'GradleDependency'
         // abortOnError false
     }
 
     compileOptions {
         encoding = 'UTF-8'
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
     }
 }
 
@@ -47,5 +53,5 @@ tasks.withType(JavaCompile) {
 }
 
 dependencies {
-    implementation 'org.osmdroid:osmdroid-android:6.0.2'
+    implementation 'org.osmdroid:osmdroid-android:6.1.20'
 }

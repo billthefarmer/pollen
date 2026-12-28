@@ -24,80 +24,144 @@
 package org.billthefarmer.pollen;
 
 import android.Manifest;
-import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.Dialog;
+import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.location.Address;
+import android.location.Geocoder;
 import android.location.Location;
-import android.location.LocationListener;
-import android.location.LocationManager;
-import android.net.ConnectivityManager;
-import android.net.NetworkInfo;
-import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
-import android.util.Base64;
+import android.text.SpannableStringBuilder;
+import android.text.method.LinkMovementMethod;
+import android.util.JsonReader;
+import android.util.Log;
+import android.view.GestureDetector;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.BaseAdapter;
-import android.widget.ListView;
+import android.widget.ImageButton;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.osmdroid.api.IGeoPoint;
+import org.osmdroid.config.Configuration;
+import org.osmdroid.events.MapAdapter;
+import org.osmdroid.events.ScrollEvent;
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.util.GeoPoint;
+import org.osmdroid.views.CustomZoomButtonsController;
+import org.osmdroid.views.MapView;
+import org.osmdroid.views.overlay.CopyrightOverlay;
+import org.osmdroid.views.overlay.Overlay;
+import org.osmdroid.views.overlay.ScaleBarOverlay;
+import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay;
+
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+
 import java.net.URL;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
+
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import uk.me.jstott.jcoord.LatLng;
+import uk.me.jstott.jcoord.OSRef;
+
+@SuppressWarnings("deprecation")
 public class Pollen extends Activity
 {
-    private final static String TAG = "Pollen";
+    public final static String TAG = "Pollen";
 
-    private final static String DATE = "date";
-    private final static String POLLEN_COUNT = "pollen_count";
-    private final static String TEMPERATURE = "temperature";
-    private final static String WEATHER = "weather";
-    private final static String FORECAST = "forecast";
-    private final static String LATITUDE = "latitude";
-    private final static String LONGITUDE = "longitude";
+    public final static String DATE = "date";
+    public final static String POLLEN_COUNT = "pollen_count";
+    public final static String TEMPERATURE = "temperature";
+    public final static String WEATHER = "weather";
+    public final static String FORECAST = "forecast";
+    public final static String LATITUDE = "latitude";
+    public final static String LONGITUDE = "longitude";
 
-    public final static String DARK = "dark";
+    public final static String CURRENT = "current";
+    public final static String ALDER_POLLEN = "alder_pollen";
+    public final static String BIRCH_POLLEN = "birch_pollen";
+    public final static String GRASS_POLLEN = "grass_pollen";
+    public final static String MUGWORT_POLLEN = "mugwort_pollen";
+    public final static String OLIVE_POLLEN = "olive_pollen";
+    public final static String RAGWEED_POLLEN = "ragweed_pollen";
+    public final static String UV_INDEX = "uv_index";
+    public final static String UV_INDEX_CLEAR_SKY = "uv_index_clear_sky";
+    public final static String TEMPERATURE_2M = "temperature_2m";
+    public final static String PRECIPITATION = "precipitation";
+    public final static String WEATHER_CODE = "weather_code";
+    public final static String WIND_SPEED_10M = "wind_speed_10m";
+    public final static String WIND_DIRECTION_10M = "wind_direction_10m";
 
-    public final static String POLLEN =
-        "aHR0cHM6Ly9zb2NpYWxwb2xsZW5jb3VudC5jby51ay9hcGkvZm9yZWNhc3Q/bG9j" +
-        "YXRpb249WyVmLCVmXSZwbGF0Zm9ybT1tb2JpbGUK";
+    public final static String AIR_QUALITY_URL =
+        "https://air-quality-api.open-meteo.com/v1/air-quality?"
+        + "latitude=%.6f&longitude=%.6f&current=alder_pollen,"
+        + "birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,"
+        + "ragweed_pollen,uv_index,uv_index_clear_sky";
+    public static final String WEATHER_URL =
+        "https://api.open-meteo.com/v1/forecast"
+        + "?latitude=%.6f&longitude=%.6f"
+        + "&current=temperature_2m,precipitation,"
+        + "weather_code,wind_speed_10m,wind_direction_10m"
+        + "&timezone=auto";
+    public final static String AIR_QUALITY_TEMPLATE =
+        "Pollen Index: %s\nUV Index: %.2f %s\nClear Sky: %.2f %s";
+    public final static String DIRECTIONS[] =
+    {"N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+     "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"};
+    public final static String POLLEN[] =
+    {"0 None ⬛", "1 Low 🟩", "2 Medium 🟨", "3 High 🟧", "4 Very High 🟥"};
+    public final static String WEATHER_TEMPLATE =
+        "Weather: %s %s\nTemperature: %s°C\nPrecipitation: %smm\n"
+        + "Wind: %skm/h %s";
 
-    public final static String FORMAT =
-        "yyyy-MM-dd'T'HH:mm:ss";
+    public static final String LOCATION = "location";
+    public static final String MAPCENTRE = "mapcentre";
+    public static final String ZOOMLEVEL = "zoomlevel";
+    public static final String LOCATED = "located";
 
-    public final static int DELAY = 5000;
-    public final static int DISTANCE = 50000;
+    private final static int REQUEST_PERMS = 1;
+    private final static int POSTCODE_DELAY = 1000;
 
-    private final static int REQUEST_CREATE = 1;
-    private final static int REQUEST_RESUME = 2;
+    private DateFormat dateFormat;
+    private ImageButton button;
+    private Location location;
+    private MapView map;  
+    private MenuItem searchItem;
+    private MyLocationNewOverlay myLocation;
+    private ProgressBar progressBar;
+    private TextOverlay leftOverlay;
+    private TextOverlay rightOverlay;
 
-    private Location last = null;
-    private Location location = null;
-    private LocationManager locationManager;
+    private GestureDetector gestureDetector;
+    private ExecutorService executor;
+    private Geocoder geocoder;
 
-    private TextView status;
-    private TextView empty;
-    private ListView list;
-
-    private boolean dark;
+    private boolean located;
+    private boolean started;
+    private boolean loaded;
 
     // onCreate
     @Override
@@ -105,173 +169,209 @@ public class Pollen extends Activity
     {
         super.onCreate(savedInstanceState);
 
-        SharedPreferences preferences =
-            PreferenceManager.getDefaultSharedPreferences(this);
-        dark = preferences.getBoolean(DARK, true);
-
-        if (dark)
-            setTheme(R.style.AppDarkTheme);
+        Context context = getApplicationContext();
+        Configuration.getInstance()
+            .setUserAgentValue(BuildConfig.APPLICATION_ID);
+        // load/initialize the osmdroid configuration
+        Configuration.getInstance()
+            .load(context, PreferenceManager
+                  .getDefaultSharedPreferences(context));
 
         setContentView(R.layout.main);
 
-        status = findViewById(R.id.status);
-        empty = findViewById(R.id.empty);
-        list = findViewById(R.id.list);
+        dateFormat = DateFormat.getDateTimeInstance();
 
-        // Acquire a reference to the system Location Manager
-        locationManager = (LocationManager)
-                          getSystemService(LOCATION_SERVICE);
+        // Set up the map
+        map = (MapView)findViewById(R.id.map);
+        map.setTileSource(TileSourceFactory.MAPNIK);
+        map.getZoomController()
+            .setVisibility(CustomZoomButtonsController
+                           .Visibility.SHOW_AND_FADEOUT);
+        map.setMultiTouchControls(true);
 
-        if (savedInstanceState != null)
+        List<Overlay> overlayList = map.getOverlays();
+
+        // Add the overlays
+        CopyrightOverlay copyright =
+            new CopyrightOverlay(this);
+        overlayList.add(copyright);
+        copyright.setAlignBottom(true);
+        copyright.setAlignRight(false);
+
+        ScaleBarOverlay scale = new ScaleBarOverlay(map);
+        scale.setAlignBottom(true);
+        scale.setAlignRight(true);
+        overlayList.add(scale);
+
+        myLocation = new MyLocationNewOverlay(map);
+        myLocation.enableFollowLocation();
+        myLocation.setEnableAutoStop(true);
+        myLocation.runOnFirstFix(() ->
         {
-            double lat = savedInstanceState.getDouble(LATITUDE);
-            double lng = savedInstanceState.getDouble(LONGITUDE);
+            // Run on UI thread
+            map.post(() ->
+            {
+                // Show location
+                button.setImageResource(R.drawable.ic_my_location_white_24dp);
+                // Zoom in
+                map.getController().setZoom(19.0);
+                // Set flag;
+                located = true;
+                // Get pollen
+                doPollen(myLocation.getLastFix());
+            });
+        });
+        overlayList.add(myLocation);
 
-            location = new Location(TAG);
-            location.setLatitude(lat);
-            location.setLongitude(lng);
+        leftOverlay = new TextOverlay(this);
+        overlayList.add(leftOverlay);
+        leftOverlay.setAlignBottom(false);
+        leftOverlay.setAlignRight(false);
 
-            last = location;
+        rightOverlay = new TextOverlay(this);
+        overlayList.add(rightOverlay);
+        rightOverlay.setAlignBottom(false);
+        rightOverlay.setAlignRight(true);
+
+
+        if (savedInstanceState == null)
+        {
+            // Zoom map
+            map.getController().setZoom(7.0);
+
+            // Get point
+            IGeoPoint point = new GeoPoint(52.561928, -1.464854);
+
+            // Centre map
+            map.getController().setCenter(point);
         }
 
+        else
+        {
+            // Get flag
+            located = savedInstanceState.getBoolean(LOCATED);
+
+            // Get location
+            location = savedInstanceState.getParcelable(LOCATION);
+
+            // Set zoom
+            map.getController().setZoom(savedInstanceState
+                                        .getDouble(ZOOMLEVEL));
+            // Get centre
+            Location centre = savedInstanceState.getParcelable(MAPCENTRE);
+            IGeoPoint point = new GeoPoint(centre);
+
+            // Centre map
+            map.getController().setCenter(point);
+        }
+
+        // Map listener
+        map.addMapListener(new MapAdapter()
+        {
+            public boolean onScroll(ScrollEvent event)
+            {
+                if (located)
+                {
+                    // Show location from map
+                    if (!myLocation.isFollowLocationEnabled())
+                    {
+                        // Show scrolled location (No height or accuracy)
+                        IGeoPoint point = map.getMapCenter();
+                        Location location = new Location("MapView");
+                        location.setLatitude(point.getLatitude());
+                        location.setLongitude(point.getLongitude());
+                        showLocation(location);
+                    }
+
+                    else
+                        // Show location from fix
+                        showLocation(myLocation.getLastFix());
+                }
+
+                return true;
+            }
+        });
+
+        // Gesture detector
+        gestureDetector = new GestureDetector(this, new GestureListener(this));
+        map.setOnTouchListener((v, event) ->
+        {
+            gestureDetector.onTouchEvent(event);
+            return v.performClick();
+        });
+
+        // Executor
+        executor = Executors.newSingleThreadExecutor();
+        geocoder = new Geocoder(this);
+
+        button = findViewById(R.id.locate);
+        button.setOnClickListener((v) ->
+        {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+                checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED)
+            {
+                requestPermissions(new String[]
+                {Manifest.permission.ACCESS_FINE_LOCATION,
+                 Manifest.permission.ACCESS_COARSE_LOCATION,
+                 Manifest.permission.READ_EXTERNAL_STORAGE,
+                 Manifest.permission.WRITE_EXTERNAL_STORAGE},
+                                   REQUEST_PERMS);
+                return;
+            }
+
+            // Resume following
+            myLocation.enableFollowLocation();
+            // Centre map
+            map.getController().animateTo(myLocation.getMyLocation());
+            // Set zoom
+            map.getController().setZoom(19.0);
+            showLocation(myLocation.getLastFix());
+            progressBar.setVisibility(View.GONE);
+        });
+
+        progressBar = findViewById(R.id.progress);
+
+        // Check permissions
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
         {
             if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
                 != PackageManager.PERMISSION_GRANTED)
             {
                 requestPermissions(new String[]
-                    {Manifest.permission.ACCESS_FINE_LOCATION},
-                                   REQUEST_CREATE);
+                {Manifest.permission.ACCESS_FINE_LOCATION,
+                 Manifest.permission.ACCESS_COARSE_LOCATION,
+                 Manifest.permission.READ_EXTERNAL_STORAGE,
+                 Manifest.permission.WRITE_EXTERNAL_STORAGE},
+                                   REQUEST_PERMS);
                 return;
             }
         }
-
-        if (location == null)
-        {
-            location = locationManager
-                .getLastKnownLocation(LocationManager.GPS_PROVIDER);
-
-            if (location != null)
-                last = location;
-        }
     }
 
-    // onRequestPermissionsResult
     @Override
-    public void onRequestPermissionsResult(int requestCode,
-                                           String[] permissions,
-                                           int[] grantResults)
-    {
-        switch (requestCode)
-        {
-        case REQUEST_CREATE:
-            for (int i = 0; i < grantResults.length; i++)
-                if (permissions[i].equals(Manifest.permission
-                                          .ACCESS_FINE_LOCATION) &&
-                    grantResults[i] == PackageManager.PERMISSION_GRANTED)
-                    // Granted
-                    if (location == null)
-                    {
-                        location = locationManager
-                            .getLastKnownLocation(LocationManager.GPS_PROVIDER);
-
-                        if (location != null)
-                            last = location;
-                    }
-            break;
-
-        case REQUEST_RESUME:
-            for (int i = 0; i < grantResults.length; i++)
-                if (permissions[i].equals(Manifest.permission
-                                          .ACCESS_FINE_LOCATION) &&
-                    grantResults[i] == PackageManager.PERMISSION_GRANTED)
-                    // Granted
-                    doResume();
-        }
-    }
-
-    // On resume
-    @Override
-    protected void onResume()
+    public void onResume()
     {
         super.onResume();
+        // this will refresh the osmdroid configuration on resuming.
+        // if you make changes to the configuration, use
+        Configuration.getInstance()
+            .load(this, PreferenceManager
+                  .getDefaultSharedPreferences(this));
+        map.onResume(); // needed for compass, my location overlays,
+                        // v6.0.0 and up
 
-        status.setText(R.string.locating);
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+            != PackageManager.PERMISSION_GRANTED)
         {
-            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-                    != PackageManager.PERMISSION_GRANTED)
-            {
-
-                requestPermissions(new String[]
-                    {Manifest.permission.ACCESS_FINE_LOCATION},
-                                   REQUEST_RESUME);
-                return;
-            }
-        }
-
-        doResume();
-    }
-
-    // doResume
-    private void doResume()
-    {
-        location =
-            locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
-
-        if (location != null)
-        {
-            loadData(location);
-            last = location;
-        }
-
-        locationManager
-            .requestSingleUpdate(LocationManager.GPS_PROVIDER,
-                                 new LocationListener()
-        {
-            // onLocationChanged
-            @Override
-            public void onLocationChanged(Location location)
-            {
-                if (last == null || location.distanceTo(last) > DISTANCE)
-                {
-                    loadData(location);
-                    last = location;
-                }
-            }
-
-            @Override
-            public void onStatusChanged(String provider,
-                                        int status, Bundle extras)
-            {
-            }
-
-            @Override
-            public void onProviderEnabled(String provider)
-            {
-            }
-
-            @Override
-            public void onProviderDisabled(String provider)
-            {
-            }
-        }, null);
-    }
-
-    // onSaveInstanceState
-    @Override
-    protected void onSaveInstanceState(Bundle outState)
-    {
-        super.onSaveInstanceState(outState);
-
-        if (location != null)
-        {
-            double lat = location.getLatitude();
-            double lng = location.getLongitude();
-
-            outState.putDouble(LATITUDE, lat);
-            outState.putDouble(LONGITUDE, lng);
+            requestPermissions(new String[]
+            {Manifest.permission.ACCESS_FINE_LOCATION,
+             Manifest.permission.ACCESS_COARSE_LOCATION,
+             Manifest.permission.READ_EXTERNAL_STORAGE,
+             Manifest.permission.WRITE_EXTERNAL_STORAGE},
+                               REQUEST_PERMS);
+            return;
         }
     }
 
@@ -280,13 +380,30 @@ public class Pollen extends Activity
     public void onPause()
     {
         super.onPause();
+        // this will refresh the osmdroid configuration on resuming.
+        // if you make changes to the configuration, use
+        Configuration.getInstance()
+            .save(this, PreferenceManager
+                  .getDefaultSharedPreferences(this));
+        map.onPause();  // needed for compass, my location overlays,
+                        // v6.0.0 and up
+    }
 
-        SharedPreferences preferences =
-            PreferenceManager.getDefaultSharedPreferences(this);
-        SharedPreferences.Editor editor = preferences.edit();
+    // onSaveInstanceState
+    @Override
+    public void onSaveInstanceState(Bundle outState)
+    {
+        super.onSaveInstanceState(outState);
 
-        editor.putBoolean(DARK, dark);
-        editor.apply();
+        outState.putBoolean(LOCATED, located);
+
+        outState.putParcelable(LOCATION, location);
+        IGeoPoint geopoint = map.getMapCenter();
+        Location centre = new Location("MapView");
+        centre.setLatitude(geopoint.getLatitude());
+        centre.setLongitude(geopoint.getLongitude());
+        outState.putParcelable(MAPCENTRE, centre);
+        outState.putDouble(ZOOMLEVEL, map.getZoomLevelDouble());
     }
 
     // onCreateOptionsMenu
@@ -298,306 +415,597 @@ public class Pollen extends Activity
         return true;
     }
 
-    // onPrepareOptionsMenu
-    @Override
-    public boolean onPrepareOptionsMenu(Menu menu)
-    {
-        menu.findItem(R.id.action_dark).setChecked(dark);
-        return true;
-    }
-
-    // onOptionsItemSelected
+    // On options item selected
     @Override
     public boolean onOptionsItemSelected(MenuItem item)
     {
-        // Get id
-        switch (item.getItemId())
-        {
-        // Map
-        case R.id.action_map:
-            onMapClick();
+	// Get id
+	int id = item.getItemId();
+	switch (id)
+	{
+            // Help
+        case R.id.action_help:
+            help();
             break;
 
-        // Dark
-        case R.id.action_dark:
-            onDarkClick(item);
+            // About
+        case R.id.action_about:
+            about();
             break;
 
         default:
-            return false;
+            return super.onOptionsItemSelected(item);
         }
 
         return true;
     }
 
-    // onMapClick
-    private void onMapClick()
+    // onRequestPermissionsResult
+    @Override
+    public void onRequestPermissionsResult(int requestCode,
+                                           String[] permissions,
+                                           int[] grantResults)
     {
-        Intent intent = new Intent(this, Map.class);
+        switch (requestCode)
+        {
+        case REQUEST_PERMS:
+            for (int i = 0; i < grantResults.length; i++)
+            {
+                if (permissions[i].equals(Manifest.permission
+                                          .ACCESS_COARSE_LOCATION) &&
+                    grantResults[i] == PackageManager.PERMISSION_GRANTED)
+                {
+                    // Resume following
+                    myLocation.enableFollowLocation();
+                    // Centre map
+                    map.getController().animateTo(myLocation.getMyLocation());
+                    // Set zoom
+                    map.getController().setZoom(19.0);
+                    showLocation(myLocation.getLastFix());
+                }
+            }
+        }
+    }
+
+    // Show location
+    private void showLocation(Location location)
+    {
+        if (location == null)
+            return;
+
+	float  acc = location.getAccuracy();
+	double lat = location.getLatitude();
+	double lng = location.getLongitude();
+	double alt = location.getAltitude();
+
+	String latString = Location.convert(lat, Location.FORMAT_DEGREES);
+	String lngString = Location.convert(lng, Location.FORMAT_DEGREES);
+
+        List<String> rightList = new ArrayList<String>();
+        rightList.add(String.format(Locale.getDefault(),
+                                   "%s, %s", latString, lngString));
+        if (alt > 0.0)
+            rightList.add(String.format(Locale.getDefault(),
+                                        "Altitude: %1.0fm", alt));
+        if (alt > 0.0)
+            rightList.add(String.format(Locale.getDefault(),
+                                        "Accuracy: %1.0fm", acc));
+        rightOverlay.setText(rightList);
+
+	long time = location.getTime();
+
+        String date = dateFormat.format(new Date());
+
+        List<String> leftList = new ArrayList<String>();
+        leftList.add(date);
+        try
+        {
+            LatLng coord = new LatLng(lat, lng);
+            coord.toOSGB36();
+
+            OSRef OSCoord = coord.toOSRef();
+
+	    double east = OSCoord.getEasting();
+	    double north = OSCoord.getNorthing();
+            String OSString =
+                OSCoord.getOsRefWithPrecisionOf(OSRef.Precision.SIX_DIGITS);
+
+            leftList.add(OSString);
+            leftList.add(String.format(Locale.getDefault(),
+                                       "%1.0f, %1.0f", east, north));
+            leftOverlay.setText(leftList);
+            map.invalidate();
+	}
+
+        catch (Exception e) {}
+
+        if (started)
+            return;
+
+        started = true;
+        executor.execute(() ->
+        {
+            try
+            {
+                List<Address> list = geocoder.getFromLocation(lat, lng, 1);
+                String postcode = list.get(0).getPostalCode();
+                map.post(() ->
+                {
+                    leftList.add(postcode);
+                    map.invalidate();
+                    started = false;
+                });
+            }
+
+            catch(Exception e) {}
+        });
+    }
+
+    // doPollen
+    private void doPollen(Location location)
+    {
+        double lat = location.getLatitude();
+	double lng = location.getLongitude();
+
+        String url = String.format(Locale.ENGLISH, AIR_QUALITY_URL, lat, lng);
+
+        // Build message
+        StringBuilder message = new StringBuilder();
+
+        executor.execute(() ->
+        {
+            int alderPollen = 0;
+            int birchPollen = 0;
+            int grassPollen = 0;
+            int mugwortPollen = 0;
+            int olivePollen = 0;
+            int ragweedPollen = 0;
+
+            double uvIndex = 0.0;
+            double uvIndexClearSky = 0.0;
+
+                // Read the json from the url
+            try (JsonReader reader = new JsonReader
+                 (new InputStreamReader
+                  (new URL(url).openStream())))
+            {
+                reader.beginObject();
+                while (reader.hasNext())
+                {
+                    if (CURRENT.equals(reader.nextName()))
+                    {
+                        reader.beginObject();
+                        while (reader.hasNext())
+                        {
+                            switch (reader.nextName())
+                            {
+                            case ALDER_POLLEN:
+                                alderPollen = reader.nextInt();
+                                break;
+
+                            case BIRCH_POLLEN:
+                                birchPollen = reader.nextInt();
+                                break;
+
+                            case GRASS_POLLEN:
+                                grassPollen = reader.nextInt();
+                                break;
+
+                            case MUGWORT_POLLEN:
+                                mugwortPollen = reader.nextInt();
+                                break;
+
+                            case OLIVE_POLLEN:
+                                olivePollen = reader.nextInt();
+                                break;
+
+                            case RAGWEED_POLLEN:
+                                ragweedPollen = reader.nextInt();
+                                break;
+
+                            case UV_INDEX:
+                                uvIndex = reader.nextDouble();
+                                break;
+
+                            case UV_INDEX_CLEAR_SKY:
+                                uvIndexClearSky = reader.nextDouble();
+                                break;
+
+                            default:
+                                reader.skipValue();
+                                break;
+                            }
+                        }
+                        reader.endObject();
+                    }
+
+                    else
+                        reader.skipValue();
+                }
+                reader.endObject();
+
+                String pollen = getPollenText(alderPollen + birchPollen +
+                                              olivePollen, grassPollen,
+                                              mugwortPollen + ragweedPollen);
+
+                String uv = getUVText(uvIndex);
+                String clearSky = getUVText(uvIndexClearSky);
+                message.append(String.format(Locale.getDefault(),
+                                             AIR_QUALITY_TEMPLATE,
+                                             pollen, uvIndex, uv,
+                                             uvIndexClearSky, clearSky));
+            }
+
+            catch (Exception e)
+            {
+                map.post(() ->
+                {
+                    progressBar.setVisibility(View.GONE);
+                    alertDialog(R.string.appName,
+                                e.getMessage(),
+                                android.R.string.ok);
+                } );
+                e.printStackTrace();
+            }
+        });
+
+        
+        String uri = String.format(Locale.ENGLISH, WEATHER_URL, lat, lng);
+
+        executor.execute(() ->
+        {
+            String temperature = "-";
+            String precipitation = "-";
+            String windSpeed = "-";
+            int weatherCode = 0;
+            int windDirection = 0;
+
+            // Read the json from the url
+            try (JsonReader reader = new JsonReader
+                 (new InputStreamReader
+                  (new URL(uri).openStream())))
+            {
+                reader.beginObject();
+                while (reader.hasNext())
+                {
+                    if (CURRENT.equals(reader.nextName()))
+                    {
+                        reader.beginObject();
+                        while (reader.hasNext())
+                        {
+                            switch (reader.nextName())
+                            {
+                            case WEATHER_CODE:
+                                weatherCode = reader.nextInt();
+                                break;
+
+                            case TEMPERATURE_2M:
+                                temperature = reader.nextString();
+                                break;
+
+                            case PRECIPITATION:
+                                precipitation = reader.nextString();
+                                break;
+
+                            case WIND_SPEED_10M:
+                                windSpeed = reader.nextString();
+                                break;
+
+                            case WIND_DIRECTION_10M:
+                                windDirection = reader.nextInt();
+                                break;
+
+                            default:
+                                reader.skipValue();
+                                break;
+                            }
+                        }
+                        reader.endObject();
+                    }
+
+                    else
+                        reader.skipValue();
+                }
+                reader.endObject();
+
+                message.append("\n\n");
+                message.append(String.format(Locale.getDefault(),
+                                             WEATHER_TEMPLATE,
+                                             getWeatherText(weatherCode),
+                                             getWeatherEmoji(weatherCode),
+                                             temperature, precipitation,
+                                             windSpeed,
+                                             getWindDirection(windDirection)));
+                map.post(() ->
+                {
+                    progressBar.setVisibility(View.GONE);
+                    alertDialog(R.string.appName, message.toString(),
+                                android.R.string.ok);
+                });
+            }
+
+            catch (Exception e)
+            {
+                map.post(() ->
+                {
+                    progressBar.setVisibility(View.GONE);
+                    alertDialog(R.string.appName,
+                                e.getMessage(),
+                                android.R.string.ok);
+                } );
+                e.printStackTrace();
+            }
+        });
+    }
+
+    // getWeatherEmoji
+    private String getWeatherEmoji(int code)
+    {
+        switch (code)
+        {
+        case 0:
+            return "☀️";
+        case 1:
+            return "🌤️";
+        case 2:
+            return "⛅";
+        case 3:
+            return "☁️";
+        case 45:
+        case 48:
+            return "🌫️";
+        case 51:
+        case 53:
+        case 55:
+            return "🌦️";
+        case 56:
+        case 57:
+        case 61:
+        case 63:
+        case 65:
+        case 66:
+        case 67:
+        case 80:
+        case 81:
+        case 82:
+            return "🌧️";
+        case 71:
+        case 73:
+        case 75:
+        case 77:
+        case 85:
+        case 86:
+            return "🌨️";
+        case 95:
+        case 96:
+        case 97:
+        case 99:
+            return "⛈️";
+        default:
+            return "🌡️";
+        }
+    }
+
+    // getWeatherEmoji
+    private String getWeatherText(int code)
+    {
+        switch (code)
+        {
+        case 0:
+            return "Clear sky";
+        case 1:
+            return "Mainly clear";
+        case 2:
+            return "Partly cloudy";
+        case 3:
+            return "Overcast";
+        case 45:
+        case 48:
+            return "Fog";
+        case 51:
+            return "Light drizzle";
+        case 53:
+            return "Moderate drizzle";
+        case 55:
+            return "Dense drizzle";
+        case 56:
+            return "Light freezing drizzle";
+        case 57:
+            return "Light freezing drizzle";
+        case 61:
+            return "Slight rain";
+        case 63:
+            return "Moderate rain";
+        case 65:
+            return "Heavy rain";
+        case 66:
+            return "Light freezing rain";
+        case 67:
+            return "Heavy freezing rain";
+        case 71:
+            return "Slight snowfall";
+        case 73:
+            return "Moderate snowfall";
+        case 75:
+            return "Heavy snowfall";
+        case 77:
+            return "Snow grains";
+        case 80:
+            return "Slight rain showers";
+        case 81:
+            return "Moderate rain showers";
+        case 82:
+            return "Violent rain showers";
+        case 85:
+            return "Slight snow showers";
+        case 86:
+            return "Heavy snow showers";
+        case 95:
+        case 96:
+            return "Thunderstorm";
+        case 97:
+        case 99:
+            return "Heavy thunderstorm";
+        default:
+            return "-";
+        }
+    }
+
+    // getWindDirection
+    private String getWindDirection(int dir)
+    {
+        if (dir < 0 || dir > 359)
+            return "-";
+
+        int index = (int) Math.round((dir + 11.25) / 22.5);
+        return DIRECTIONS[index];
+    }
+
+    // getPollenText
+    private String getPollenText(int tree, int grass, int weed)
+    {
+        if ((tree + grass + weed) == 0)
+            return POLLEN[0];
+
+        if (tree <= 14)
+            tree = 1; // Low
+
+        else if (tree <= 89)
+            tree = 2; // Moderate
+
+        else if (tree <= 499)
+            tree = 3; // High
+
+        else
+            tree = 4; // Very High
+
+        if (grass <= 4)
+            grass = 1; // Low
+
+        else if (grass <= 19)
+            grass = 2; // Moderate
+
+        else if (grass <= 199)
+            grass = 3; // High
+
+        else
+            grass = 4; // Very High
+
+        if (weed <= 9)
+            weed = 1; // Low
+
+        else if (weed <= 49)
+            weed = 2; // Moderate
+
+        else if (weed <= 499)
+            weed = 3; // High
+
+        else
+            weed = 4; // Very High
+
+        int pollen = Math.max(tree, Math.max(grass, weed));
+
+        return POLLEN[pollen];   
+    }
+
+    // getUVText
+    private String getUVText(double uv)
+    {
+        if (uv <= 2.0)
+            return "Low 🟩"; // Green
+
+        else if (uv <= 5.0)
+            return "Moderate 🟨"; // Yellow
+
+        else if (uv <= 7.0)
+            return "High 🟧"; // Orange
+
+        else if (uv <= 10.0)
+            return "Very High 🟥"; // Red
+
+        else
+            return "Extreme 🟪"; // Purple
+    }
+
+    // help
+    private void help()
+    {
+        // Start help activity
+        Intent intent = new Intent(this, Help.class);
         startActivity(intent);
     }
 
-    // onDarkClick
-    private void onDarkClick(MenuItem item)
+    // about
+    private void about()
     {
-        dark = !dark;
-        item.setChecked(dark);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle(R.string.appName);
 
-        if (Build.VERSION.SDK_INT != Build.VERSION_CODES.M)
-            recreate();
+        DateFormat dateFormat = DateFormat.getDateTimeInstance();
+        SpannableStringBuilder spannable =
+            new SpannableStringBuilder(getText(R.string.version));
+        Pattern pattern = Pattern.compile("%s");
+        Matcher matcher = pattern.matcher(spannable);
+        if (matcher.find())
+            spannable.replace(matcher.start(), matcher.end(),
+                              BuildConfig.VERSION_NAME);
+        matcher.reset(spannable);
+        if (matcher.find())
+            spannable.replace(matcher.start(), matcher.end(),
+                              dateFormat.format(BuildConfig.BUILT));
+        builder.setMessage(spannable);
+
+        // Add the button
+        builder.setPositiveButton(android.R.string.ok, null);
+
+        // Create the AlertDialog
+        Dialog dialog = builder.show();
+
+        // Set movement method
+        TextView text = dialog.findViewById(android.R.id.message);
+        if (text != null)
+            text.setMovementMethod(LinkMovementMethod.getInstance());
     }
 
-    // loadData
-    private void loadData(Location location)
+    // alertDialog
+    private void alertDialog(int title, String message, int neutralButton)
     {
-        SharedPreferences preferences = getPreferences(MODE_PRIVATE);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle(title);
+        builder.setMessage(message);
 
-        // Check connectivity before update
-        ConnectivityManager manager = (ConnectivityManager)
-                                      getSystemService(CONNECTIVITY_SERVICE);
-        NetworkInfo info = manager.getActiveNetworkInfo();
+        // Add the buttons
+        builder.setNeutralButton(neutralButton, null);
 
-        // Check connected
-        if (info == null || !info.isConnected())
-        {
-            if (status != null)
-                status.setText(R.string.no_connection);
-
-            long millis = preferences.getLong(DATE, -1);
-            String forecastString = preferences.getString(FORECAST, null);
-
-            if (millis < 0 || forecastString == null)
-                return;
-
-            try
-            {
-                JSONArray forecast = new JSONArray(forecastString);
-                List<JSONObject> forecastList = new ArrayList<>();
-                for (int i = 0; i < forecast.length(); i++)
-                    forecastList.add(forecast.getJSONObject(i));
-
-                PollenAdapter adapter = new PollenAdapter(forecastList);
-
-                if (list != null)
-                {
-                    list.setAdapter(adapter);
-                    adapter.notifyDataSetChanged();
-                }
-
-                if ((empty != null) && (forecastList.isEmpty()))
-                    empty.setText(R.string.no_data);
-
-                DateFormat format =
-                    DateFormat.getDateInstance(DateFormat.FULL);
-                Date date = new Date(millis);
-                String string = format.format(date);
-                String updated = getString(R.string.updated);
-                String text = String.format(updated, string);
-                status.setText(text);
-            }
-            catch (Exception e)
-            {
-            }
-
-            return;
-        }
-
-        double lat = location.getLatitude();
-        double lng = location.getLongitude();
-
-        String template = new String(Base64.decode(POLLEN, Base64.DEFAULT));
-        String url = String.format(Locale.getDefault(), template, lat, lng);
-
-        LoadTask loadTask = new LoadTask();
-        loadTask.execute(url);
+        // Create the AlertDialog
+        builder.show();
     }
 
-    // PollenAdapter
-    private class PollenAdapter extends BaseAdapter
+    // GestureListener
+    private class GestureListener
+        extends GestureDetector.SimpleOnGestureListener
     {
-        private List<JSONObject> objectList;
-        private DateFormat parseFormat;
-        private DateFormat dateFormat;
+        Context context;
 
-        // PollenAdapter
-        private PollenAdapter(List<JSONObject> objectList)
+        // GestureListener
+        GestureListener(Context context)
         {
-            super();
-
-            this.objectList = objectList;
-
-            parseFormat = new SimpleDateFormat(FORMAT, Locale.getDefault());
-            dateFormat = DateFormat.getDateInstance(DateFormat.FULL);
+            this.context = context;
         }
 
-        public int getCount()
-        {
-            return objectList.size();
-        }
-
-        // getItem
+        // onSingleTapConfirmed
         @Override
-        public JSONObject getItem(int position)
+        public boolean onSingleTapConfirmed(MotionEvent e)
         {
-            return objectList.get(position);
-        }
-
-        // getItemId
-        @Override
-        public long getItemId(int position)
-        {
-            return 0;
-        }
-
-        // getView
-        @Override
-        public View getView(int position, View convertView, ViewGroup container)
-        {
-            if (convertView == null)
-                convertView = getLayoutInflater().inflate(R.layout.item,
-                              container, false);
-
-            TextView dateView = convertView.findViewById(R.id.date);
-            TextView pollenView = convertView.findViewById(R.id.pollen);
-            TextView weatherView = convertView.findViewById(R.id.weather);
-
-            JSONObject item = getItem(position);
-
-            String dateString = null;
-            String pollenString = null;
-            String tempString = null;
-            String weatherString = null;
-
-            try
-            {
-                dateString = item.getString(DATE);
-                pollenString = item.getString(POLLEN_COUNT);
-                tempString = item.getString(TEMPERATURE);
-                weatherString = item.getString(WEATHER);
-            }
-            catch (Exception e)
-            {
-            }
-
-            if (dateString != null)
-            {
-                try
-                {
-                    Date date = parseFormat.parse(dateString);
-                    dateString = dateFormat.format(date);
-                }
-                catch (Exception e)
-                {
-                }
-
-                dateView.setText(dateString);
-            }
-
-            if (pollenString != null)
-                pollenView.setText(pollenString);
-
-            if (tempString != null && weatherString != null)
-            {
-                String string = String.format(Locale.getDefault(),
-                                              "%s - %s°C", weatherString,
-                                              tempString);
-
-                weatherView.setText(string);
-                weatherView.setVisibility(View.VISIBLE);
-            }
-            else
-                weatherView.setVisibility(View.GONE);
-
-            return convertView;
-        }
-    }
-
-    @SuppressLint("StaticFieldLeak")
-    private class LoadTask extends AsyncTask<String, Integer, String>
-    {
-        // doInBackground
-        @Override
-        protected String doInBackground(String... urls)
-        {
-            try
-            {
-                URL url = new URL(urls[0]);
-
-                try (InputStream input = url.openStream())
-                {
-                    BufferedReader bufferedReader =
-                        new BufferedReader(new InputStreamReader(input));
-                    StringBuilder content =
-                        new StringBuilder(input.available());
-                    String line;
-                    while ((line = bufferedReader.readLine()) != null)
-                    {
-                        content.append(line);
-                        content.append(System.getProperty("line.separator"));
-                    }
-
-                    return content.toString();
-                }
-            }
-            catch (Exception e)
-            {
-            }
-
-            return null;
-        }
-
-        // onProgressUpdate
-        @Override
-        protected void onProgressUpdate(Integer... progress)
-        {
-        }
-
-        // onPostExecute
-        @Override
-        protected void onPostExecute(String result)
-        {
-            try
-            {
-                JSONObject json = new JSONObject(result);
-                String dateString = json.getString(DATE);
-                JSONArray forecast = json.getJSONArray(FORECAST);
-
-                DateFormat parseFormat =
-                    new SimpleDateFormat(FORMAT, Locale.getDefault());
-                Date date = parseFormat.parse(dateString);
-
-                List<JSONObject> forecastList = new ArrayList<>();
-
-                for (int i = 0; i < forecast.length(); i++)
-                    forecastList.add(forecast.getJSONObject(i));
-
-                PollenAdapter adapter = new PollenAdapter(forecastList);
-
-                if (list != null)
-                {
-                    list.setAdapter(adapter);
-                    adapter.notifyDataSetChanged();
-                }
-
-                if ((empty != null) && (forecastList.isEmpty()))
-                    empty.setText(R.string.no_data);
-
-                SharedPreferences preferences = getPreferences(MODE_PRIVATE);
-                SharedPreferences.Editor editor = preferences.edit();
-                editor.putLong(DATE, date.getTime());
-                editor.putString(FORECAST, forecast.toString());
-                editor.apply();
-
-                DateFormat format =
-                    DateFormat.getDateInstance(DateFormat.FULL);
-                String string = format.format(date);
-                String updated = getString(R.string.updated);
-                String text = String.format(updated, string);
-                status.setText(text);
-            }
-            catch (Exception e)
-            {
-            }
+            // Get point
+            IGeoPoint point = map.getProjection()
+                .fromPixels((int) e.getX(), (int) e.getY());
+            Location location = new Location("Pollen");
+            location.setLatitude(point.getLatitude());
+            location.setLongitude(point.getLongitude());
+            progressBar.setVisibility(View.VISIBLE);
+            doPollen(location);
+            return true;
         }
     }
 }

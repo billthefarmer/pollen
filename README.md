@@ -9,8 +9,8 @@ showing the pollen index, UV index, UV clear sky, air quality,
 weather, temperature, precipitation and wind.
 
 You may pan and zoom the map to any location in Europe and touch the
-map to show the data there. Touch the blue button to return to your
-location.
+map to show the data there. Touch the blue **Locate** button to return
+to your current location.
 
 The date is sourced from [Open-Meteo](https://open-meteo.com/).
 
@@ -35,4 +35,4 @@ current map centre.
 You can pan and zoom the map using pinch, expand, and swipe gestures,
 and by using the zoom in and out buttons. The floating blue **Locate**
 button will return the map to your current location. The button icon
-centre is filled in once the app has a GPS location.
+centre is filled in once the app has a fix.

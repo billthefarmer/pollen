@@ -30,9 +30,25 @@
     </activity>
 
     <activity
-        android:name="Help">
+        android:name="Help" />
 
-    </activity>
+    <activity
+        android:name="PollenWidgetRefresh"
+        android:theme="@android:style/Theme.NoDisplay" />
+
+    <receiver
+        android:name="PollenWidgetProvider"
+        android:exported="true">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+          android:name="android.appwidget.provider"
+          android:resource="@xml/widget" />
+    </receiver>
+
+    <service
+        android:name="PollenWidgetUpdate" />
 
   </application>
 

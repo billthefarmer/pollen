@@ -27,6 +27,8 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -68,13 +70,11 @@ import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 
-import java.io.BufferedReader;
-import java.io.InputStream;
 import java.io.InputStreamReader;
 
 import java.net.URL;
+
 import java.text.DateFormat;
-import java.text.SimpleDateFormat;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -143,6 +143,8 @@ public class Pollen extends Activity
     public static final String MAPCENTRE = "mapcentre";
     public static final String ZOOMLEVEL = "zoomlevel";
     public static final String LOCATED = "located";
+
+    public final static String PREF_TEXT = "pref_text";
 
     private final static int REQUEST_PERMS = 1;
     private final static int POSTCODE_DELAY = 1000;
@@ -391,6 +393,18 @@ public class Pollen extends Activity
                   .getDefaultSharedPreferences(this));
         map.onPause();  // needed for compass, my location overlays,
                         // v6.0.0 and up
+
+        // Get widget manager
+        AppWidgetManager appWidgetManager =
+            AppWidgetManager.getInstance(this);
+        ComponentName provider = new
+            ComponentName(this, PollenWidgetProvider.class);
+
+        int appWidgetIds[] = appWidgetManager.getAppWidgetIds(provider);
+        Intent broadcast = new
+            Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
+        broadcast.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, appWidgetIds);
+        sendBroadcast(broadcast);
     }
 
     // onSaveInstanceState
@@ -752,7 +766,7 @@ public class Pollen extends Activity
     }
 
     // getWeatherEmoji
-    private String getWeatherEmoji(int code)
+    public static String getWeatherEmoji(int code)
     {
         switch (code)
         {
@@ -800,7 +814,7 @@ public class Pollen extends Activity
     }
 
     // getWeatherEmoji
-    private String getWeatherText(int code)
+    public static String getWeatherText(int code)
     {
         switch (code)
         {
@@ -865,7 +879,7 @@ public class Pollen extends Activity
     }
 
     // getWindDirection
-    private String getWindDirection(int dir)
+    public static String getWindDirection(int dir)
     {
         if (dir < 0 || dir > 359)
             return "-";
@@ -875,7 +889,7 @@ public class Pollen extends Activity
     }
 
     // getPollenText
-    private String getPollenText(int tree, int grass, int weed)
+    public static String getPollenText(int tree, int grass, int weed)
     {
         if ((tree + grass + weed) == 0)
             return POLLEN[0];
@@ -922,7 +936,7 @@ public class Pollen extends Activity
     }
 
     // getUVText
-    private String getUVText(double uv)
+    public static String getUVText(double uv)
     {
         if (uv <= 2.0)
             return "Low 🟩"; // Green
@@ -941,7 +955,7 @@ public class Pollen extends Activity
     }
 
     // getAirQualityText
-    private String getAirQualityText(double value)
+    public static String getAirQualityText(double value)
     {
         if (value <= 19)
             return "Good 🟩"; // Green

@@ -31,13 +31,22 @@ android {
         buildConfigField "long", "BUILT", System.currentTimeMillis() + "L"
     }
 
+    buildTypes {
+        release {
+            // TODO: Add your own signing config for the release
+            // build.  Signing with the debug keys for now
+            signingConfig = signingConfigs.debug
+        }
+    }
+
     buildFeatures {
         buildConfig = true
     }
 
     lintOptions {
         disable 'ScopedStorage', 'ExpiredTargetSdkVersion', 'NonConstantResourceId',
-		'OldTargetApi', 'AndroidGradlePluginVersion' , 'GradleDependency'
+		'OldTargetApi', 'AndroidGradlePluginVersion' , 'GradleDependency',
+		'ClickableViewAccessibility'
         // abortOnError false
     }
 

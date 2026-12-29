@@ -36,3 +36,15 @@ You can pan and zoom the map using pinch, expand, and swipe gestures,
 and by using the zoom in and out buttons. The floating blue **Locate**
 button will return the map to your current location. The button icon
 centre is filled in once the app has a fix.
+
+## Widget
+The app widget will show the air quality and weather data from the
+current location. Tap the refresh button to update.
+
+## Permissions
+The app will ask for location and file access permissions. The
+location permission is to find out where you are. The file access
+permission is so the mapping function can cache map tiles. If map
+tiles are cached, there is a limited amount of mapping available
+without internet access, otherwise map tiles will be downloaded every
+time the app is used.

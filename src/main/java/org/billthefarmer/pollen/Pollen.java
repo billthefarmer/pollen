@@ -217,9 +217,11 @@ public class Pollen extends Activity
                 map.getController().setZoom(19.0);
                 // Set flag;
                 located = true;
-                // Get pollen
-                doPollen(myLocation.getLastFix());
             });
+
+            // Get pollen
+            if (savedInstanceState == null)
+                doPollen(myLocation.getLastFix());
         });
         overlayList.add(myLocation);
 
@@ -551,6 +553,8 @@ public class Pollen extends Activity
 
         // Build message
         StringBuilder message = new StringBuilder();
+        message.append(dateFormat.format(new Date()));
+        message.append("\n\n");
 
         executor.execute(() ->
         {

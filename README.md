@@ -5,8 +5,8 @@
 
 The app shows an [OpenStreetMap](https://www.openstreetmap.org/) which
 will zoom in to your location once it has a fix. A dialog will appear
-showing the pollen index, UV index, UV clear sky, weather,
-temperature, precipitation and wind.
+showing the pollen index, UV index, UV clear sky, air quality,
+weather, temperature, precipitation and wind.
 
 You may pan and zoom the map to any location in Europe and touch the
 map to show the data there. Touch the blue button to return to your
@@ -16,5 +16,23 @@ The date is sourced from [Open-Meteo](https://open-meteo.com/).
 
 ## Toolbar
 
+There are two icons on the toolbar.
+
  + **Help** &ndash; Show the help text
  + **About**  &ndash; Show info about the app
+
+## Location
+The map shows a person icon in a blue shaded circle. The size of the
+circle indicates the accuracy of the location. If the app thinks you
+are moving, the person icon is replaced by an arrow. The current time
+and date, OS six figure reference, and OS twelve figure reference are
+shown in the left upper corner of the map. The current longitude,
+latitude, altitude and accuracy are shown in the right upper corner of
+the map. If the map is panned, these figures will change to the
+current map centre.
+
+## Navigate
+You can pan and zoom the map using pinch, expand, and swipe gestures,
+and by using the zoom in and out buttons. The floating blue **Locate**
+button will return the map to your current location. The button icon
+centre is filled in once the app has a GPS location.

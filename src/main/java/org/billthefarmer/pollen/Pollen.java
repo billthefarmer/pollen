@@ -109,6 +109,7 @@ public class Pollen extends Activity
     public final static String RAGWEED_POLLEN = "ragweed_pollen";
     public final static String UV_INDEX = "uv_index";
     public final static String UV_INDEX_CLEAR_SKY = "uv_index_clear_sky";
+    public final static String EUROPEAN_AQI = "european_aqi";
     public final static String TEMPERATURE_2M = "temperature_2m";
     public final static String PRECIPITATION = "precipitation";
     public final static String WEATHER_CODE = "weather_code";
@@ -119,7 +120,7 @@ public class Pollen extends Activity
         "https://air-quality-api.open-meteo.com/v1/air-quality?"
         + "latitude=%.6f&longitude=%.6f&current=alder_pollen,"
         + "birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,"
-        + "ragweed_pollen,uv_index,uv_index_clear_sky";
+        + "ragweed_pollen,uv_index,uv_index_clear_sky,european_aqi";
     public static final String WEATHER_URL =
         "https://api.open-meteo.com/v1/forecast"
         + "?latitude=%.6f&longitude=%.6f"
@@ -127,12 +128,13 @@ public class Pollen extends Activity
         + "weather_code,wind_speed_10m,wind_direction_10m"
         + "&timezone=auto";
     public final static String AIR_QUALITY_TEMPLATE =
-        "Pollen Index: %s\nUV Index: %.2f %s\nClear Sky: %.2f %s";
+        "Pollen Index: %s\nUV Index: %.2f %s\nClear Sky: %.2f %s\n"
+        + "Air Quality: %.2f %s";
     public final static String DIRECTIONS[] =
     {"N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
      "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"};
     public final static String POLLEN[] =
-    {"0 None ⬛", "1 Low 🟩", "2 Medium 🟨", "3 High 🟧", "4 Very High 🟥"};
+    {"0 None ⬜", "1 Low 🟩", "2 Medium 🟨", "3 High 🟧", "4 Very High 🟥"};
     public final static String WEATHER_TEMPLATE =
         "Weather: %s %s\nTemperature: %s°C\nPrecipitation: %smm\n"
         + "Wind: %skm/h %s";
@@ -567,6 +569,7 @@ public class Pollen extends Activity
 
             double uvIndex = 0.0;
             double uvIndexClearSky = 0.0;
+            double airQuality = 0.0;
 
                 // Read the json from the url
             try (JsonReader reader = new JsonReader
@@ -615,6 +618,10 @@ public class Pollen extends Activity
                                 uvIndexClearSky = reader.nextDouble();
                                 break;
 
+                            case EUROPEAN_AQI:
+                                airQuality = reader.nextDouble();
+                                break;
+
                             default:
                                 reader.skipValue();
                                 break;
@@ -634,10 +641,12 @@ public class Pollen extends Activity
 
                 String uv = getUVText(uvIndex);
                 String clearSky = getUVText(uvIndexClearSky);
+                String air = getAirQualityText(airQuality);
                 message.append(String.format(Locale.getDefault(),
                                              AIR_QUALITY_TEMPLATE,
                                              pollen, uvIndex, uv,
-                                             uvIndexClearSky, clearSky));
+                                             uvIndexClearSky, clearSky,
+                                             airQuality, air));
             }
 
             catch (Exception e)
@@ -929,6 +938,28 @@ public class Pollen extends Activity
 
         else
             return "Extreme 🟪"; // Purple
+    }
+
+    // getAirQualityText
+    private String getAirQualityText(double value)
+    {
+        if (value <= 19)
+            return "Good 🟩"; // Green
+
+        else if (value <= 39)
+            return "Fair 🟨"; // Yellow
+
+        else if (value <= 59)
+            return "Moderate 🟧"; // Orange
+
+        else if (value <= 79)
+            return "Poor 🟥"; // Red
+
+        else if (value <= 99)
+            return "Very Poor 🟪"; // Purple
+
+        else
+            return "Extremely Poor ⬛"; // Black
     }
 
     // help

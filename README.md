@@ -1,7 +1,7 @@
 # ![Logo](src/main/res/drawable-xhdpi/ic_launcher.png) Pollen
 ### Pollen - show UK pollen forecast
 
-![Pollen](https://github.com/billthefarmer/billthefarmer.github.io/raw/master/images/Pollen.png) ![Map](https://github.com/billthefarmer/billthefarmer.github.io/raw/master/images/Map.png)
+![Pollen](https://github.com/billthefarmer/billthefarmer.github.io/raw/master/images/Pollen.png) ![Widget](https://github.com/billthefarmer/billthefarmer.github.io/raw/master/images/Widget.png) ![Map](https://github.com/billthefarmer/billthefarmer.github.io/raw/master/images/Map.png)
 
 The app shows an [OpenStreetMap](https://www.openstreetmap.org/) which
 will zoom in to your location once it has a fix. A dialog will appear

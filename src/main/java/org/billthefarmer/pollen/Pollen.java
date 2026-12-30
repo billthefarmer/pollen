@@ -128,7 +128,7 @@ public class Pollen extends Activity
         + "&timezone=auto";
     public final static String AIR_QUALITY_TEMPLATE =
         "Pollen Index: %s\nUV Index: %.2f %s\nClear Sky: %.2f %s\n"
-        + "Air Quality: %.2f %s";
+        + "Air Quality: %.0f %s";
     public final static String DIRECTIONS[] =
     {"N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
      "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"};

@@ -16,7 +16,6 @@ The data is sourced from [Open-Meteo](https://open-meteo.com/). If
 there is no pollen data the app will show **? No Data 🛑**.
 
 ## Toolbar
-
 There are two icons on the toolbar.
 
  + **Help** &ndash; Show the help text

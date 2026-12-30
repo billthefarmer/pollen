@@ -12,7 +12,8 @@ You may pan and zoom the map to any location in Europe and touch the
 map to show the data there. Touch the blue **Locate** button to return
 to your current location.
 
-The date is sourced from [Open-Meteo](https://open-meteo.com/).
+The data is sourced from [Open-Meteo](https://open-meteo.com/). If
+there is no pollen data the app will show **? No Data 🛑**.
 
 ## Toolbar
 

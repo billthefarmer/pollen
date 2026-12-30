@@ -27,8 +27,6 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
-import android.appwidget.AppWidgetManager;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -43,6 +41,7 @@ import android.preference.PreferenceManager;
 import android.text.SpannableStringBuilder;
 import android.text.method.LinkMovementMethod;
 import android.util.JsonReader;
+import android.util.JsonToken;
 import android.util.Log;
 import android.view.GestureDetector;
 import android.view.Menu;
@@ -134,7 +133,8 @@ public class Pollen extends Activity
     {"N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
      "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"};
     public final static String POLLEN[] =
-    {"0 None ⬜", "1 Low 🟩", "2 Medium 🟨", "3 High 🟧", "4 Very High 🟥"};
+    {"0 None ⬜", "1 Low 🟩", "2 Medium 🟨", "3 High 🟧",
+     "4 Very High 🟥", "? No Data 🛑"};
     public final static String WEATHER_TEMPLATE =
         "Weather: %s %s\nTemperature: %s°C\nPrecipitation: %smm\n"
         + "Wind: %skm/h %s";
@@ -394,17 +394,9 @@ public class Pollen extends Activity
         map.onPause();  // needed for compass, my location overlays,
                         // v6.0.0 and up
 
-        // Get widget manager
-        AppWidgetManager appWidgetManager =
-            AppWidgetManager.getInstance(this);
-        ComponentName provider = new
-            ComponentName(this, PollenWidgetProvider.class);
-
-        int appWidgetIds[] = appWidgetManager.getAppWidgetIds(provider);
-        Intent broadcast = new
-            Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-        broadcast.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, appWidgetIds);
-        sendBroadcast(broadcast);
+        // Update widget
+        Intent update = new Intent(this, PollenWidgetUpdate.class);
+        startService(update);
     }
 
     // onSaveInstanceState
@@ -574,18 +566,20 @@ public class Pollen extends Activity
 
         executor.execute(() ->
         {
-            int alderPollen = 0;
-            int birchPollen = 0;
-            int grassPollen = 0;
-            int mugwortPollen = 0;
-            int olivePollen = 0;
-            int ragweedPollen = 0;
+            int alderPollen = -1;
+            int birchPollen = -1;
+            int grassPollen = -1;
+            int mugwortPollen = -1;
+            int olivePollen = -1;
+            int ragweedPollen = -1;
 
             double uvIndex = 0.0;
             double uvIndexClearSky = 0.0;
             double airQuality = 0.0;
 
-                // Read the json from the url
+            JsonToken token = JsonToken.NULL;
+
+            // Read the json from the url
             try (JsonReader reader = new JsonReader
                  (new InputStreamReader
                   (new URL(url).openStream())))
@@ -601,27 +595,51 @@ public class Pollen extends Activity
                             switch (reader.nextName())
                             {
                             case ALDER_POLLEN:
-                                alderPollen = reader.nextInt();
+                                if (JsonToken.NULL == reader.peek())
+                                    reader.skipValue();
+
+                                else
+                                    alderPollen = reader.nextInt();
                                 break;
 
                             case BIRCH_POLLEN:
-                                birchPollen = reader.nextInt();
+                                if (JsonToken.NULL == reader.peek())
+                                    reader.skipValue();
+
+                                else
+                                    birchPollen = reader.nextInt();
                                 break;
 
                             case GRASS_POLLEN:
-                                grassPollen = reader.nextInt();
+                                if (JsonToken.NULL == reader.peek())
+                                    reader.skipValue();
+
+                                else
+                                    grassPollen = reader.nextInt();
                                 break;
 
                             case MUGWORT_POLLEN:
-                                mugwortPollen = reader.nextInt();
+                                if (JsonToken.NULL == reader.peek())
+                                    reader.skipValue();
+
+                                else
+                                    mugwortPollen = reader.nextInt();
                                 break;
 
                             case OLIVE_POLLEN:
-                                olivePollen = reader.nextInt();
+                                if (JsonToken.NULL == reader.peek())
+                                    reader.skipValue();
+
+                                else
+                                    olivePollen = reader.nextInt();
                                 break;
 
                             case RAGWEED_POLLEN:
-                                ragweedPollen = reader.nextInt();
+                                if (JsonToken.NULL == reader.peek())
+                                    reader.skipValue();
+
+                                else
+                                    ragweedPollen = reader.nextInt();
                                 break;
 
                             case UV_INDEX:
@@ -669,10 +687,11 @@ public class Pollen extends Activity
                 {
                     progressBar.setVisibility(View.GONE);
                     alertDialog(R.string.appName,
-                                e.getMessage(),
+                                e.getMessage() + "\n" + url,
                                 android.R.string.ok);
                 } );
                 e.printStackTrace();
+                Log.d(TAG, e.getMessage() + "\n" + url);
             }
         });
 
@@ -757,10 +776,11 @@ public class Pollen extends Activity
                 {
                     progressBar.setVisibility(View.GONE);
                     alertDialog(R.string.appName,
-                                e.getMessage(),
+                                e.getMessage() + "\n" + uri,
                                 android.R.string.ok);
                 } );
                 e.printStackTrace();
+                Log.d(TAG, e.getMessage() + "\n" + uri);
             }
         });
     }
@@ -884,14 +904,17 @@ public class Pollen extends Activity
         if (dir < 0 || dir > 359)
             return "-";
 
-        int index = (int) Math.round((dir + 11.25) / 22.5);
+        int index = (int) Math.floor(dir / 22.5);
         return DIRECTIONS[index];
     }
 
     // getPollenText
     public static String getPollenText(int tree, int grass, int weed)
     {
-        if ((tree + grass + weed) == 0)
+        if ((tree + grass + weed) < 0)
+            return POLLEN[5];
+
+        else if ((tree + grass + weed) == 0)
             return POLLEN[0];
 
         if (tree <= 14)

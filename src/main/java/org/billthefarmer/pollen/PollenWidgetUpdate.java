@@ -42,6 +42,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.preference.PreferenceManager;
 import android.util.JsonReader;
+import android.util.JsonToken;
 import android.util.Log;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -156,12 +157,12 @@ public class PollenWidgetUpdate extends Service
 
         executor.execute(() ->
         {
-            int alderPollen = 0;
-            int birchPollen = 0;
-            int grassPollen = 0;
-            int mugwortPollen = 0;
-            int olivePollen = 0;
-            int ragweedPollen = 0;
+            int alderPollen = -1;
+            int birchPollen = -1;
+            int grassPollen = -1;
+            int mugwortPollen = -1;
+            int olivePollen = -1;
+            int ragweedPollen = -1;
 
             double uvIndex = 0.0;
             double uvIndexClearSky = 0.0;
@@ -183,27 +184,51 @@ public class PollenWidgetUpdate extends Service
                             switch (reader.nextName())
                             {
                             case Pollen.ALDER_POLLEN:
-                                alderPollen = reader.nextInt();
+                                if (JsonToken.NULL == reader.peek())
+                                    reader.skipValue();
+
+                                else
+                                    alderPollen = reader.nextInt();
                                 break;
 
                             case Pollen.BIRCH_POLLEN:
-                                birchPollen = reader.nextInt();
+                                if (JsonToken.NULL == reader.peek())
+                                    reader.skipValue();
+
+                                else
+                                    birchPollen = reader.nextInt();
                                 break;
 
                             case Pollen.GRASS_POLLEN:
-                                grassPollen = reader.nextInt();
+                                if (JsonToken.NULL == reader.peek())
+                                    reader.skipValue();
+
+                                else
+                                    grassPollen = reader.nextInt();
                                 break;
 
                             case Pollen.MUGWORT_POLLEN:
-                                mugwortPollen = reader.nextInt();
+                                if (JsonToken.NULL == reader.peek())
+                                    reader.skipValue();
+
+                                else
+                                    mugwortPollen = reader.nextInt();
                                 break;
 
                             case Pollen.OLIVE_POLLEN:
-                                olivePollen = reader.nextInt();
+                                if (JsonToken.NULL == reader.peek())
+                                    reader.skipValue();
+
+                                else
+                                    olivePollen = reader.nextInt();
                                 break;
 
                             case Pollen.RAGWEED_POLLEN:
-                                ragweedPollen = reader.nextInt();
+                                if (JsonToken.NULL == reader.peek())
+                                    reader.skipValue();
+
+                                else
+                                    ragweedPollen = reader.nextInt();
                                 break;
 
                             case Pollen.UV_INDEX:

@@ -4,9 +4,9 @@
 ![Pollen](https://github.com/billthefarmer/billthefarmer.github.io/raw/master/images/Pollen.png) ![Widget](https://github.com/billthefarmer/billthefarmer.github.io/raw/master/images/Widget.png)
 
 The app shows an [OpenStreetMap](https://www.openstreetmap.org/) which
-will zoom in to your location once it has a fix. A dialog will appear
-showing the pollen index, UV index, UV clear sky, air quality,
-weather, temperature, precipitation and wind.
+will zoom in to your location once it has a fix. The pollen index, UV
+index, UV clear sky, air quality, weather, temperature, precipitation
+and wind appear on the display.
 
 You may pan and zoom the map to any location in Europe and touch the
 map to show the data there. Touch the blue **Locate** button to return

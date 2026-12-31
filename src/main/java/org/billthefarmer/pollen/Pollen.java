@@ -75,6 +75,7 @@ import java.net.URL;
 
 import java.text.DateFormat;
 
+import java.util.Collections;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
@@ -242,7 +243,7 @@ public class Pollen extends Activity
         overlayList.add(pollenOverlay);
         pollenOverlay.setAlignBottom(false);
         pollenOverlay.setAlignRight(false);
-        pollenOverlay.setOffset(60, 60);
+        pollenOverlay.setOffset(40, 40);
         pollenOverlay.setTextSize(16);
         pollenOverlay.setDrawBack(true);
 
@@ -294,14 +295,13 @@ public class Pollen extends Activity
                         location.setLatitude(point.getLatitude());
                         location.setLongitude(point.getLongitude());
                         showLocation(location);
-                        doPollen(location);
+                        doPollen(null);
                     }
 
                     else
                     {
                         // Show location from fix
                         showLocation(myLocation.getLastFix());
-                        doPollen(myLocation.getLastFix());
                     }
                 }
 
@@ -524,6 +524,14 @@ public class Pollen extends Activity
     // doPollen
     private void doPollen(Location location)
     {
+        // Clear overlay
+        if (location == null)
+        {
+            pollenOverlay.setText(Collections.<String>emptyList());
+            map.invalidate();
+            return;
+        }
+
         // Started
         if (started)
             return;
@@ -739,8 +747,8 @@ public class Pollen extends Activity
                 {
                     progressBar.setVisibility(View.GONE);
                     String result[] = message.toString().split("\n");
-                    List<String> leftList = Arrays.asList(result);
-                    pollenOverlay.setText(leftList);
+                    List<String> pollenList = Arrays.asList(result);
+                    pollenOverlay.setText(pollenList);
                     map.invalidate();
                     started = false;
                 });

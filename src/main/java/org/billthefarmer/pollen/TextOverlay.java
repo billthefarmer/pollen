@@ -42,8 +42,8 @@ public class TextOverlay extends Overlay
 
     private final DisplayMetrics dm;
 
-    private int xOffset = 10;
-    private int yOffset = 10;
+    private float xOffset = 10;
+    private float yOffset = 10;
     private int colour = 0xff000000;
     private float textWidth = 0;
     private float textHeight = 0;
@@ -114,8 +114,8 @@ public class TextOverlay extends Overlay
 
     public void setOffset(final int x, final int y)
     {
-        xOffset = x;
-        yOffset = y;
+        xOffset = dm.density * x;
+        yOffset = dm.density * y;
     }
 
     public void setDrawBack(boolean drawBack)
@@ -133,7 +133,7 @@ public class TextOverlay extends Overlay
 	float x = 0;
 	float y = 0;
 
-	if (shadow)
+	if (shadow || textList.isEmpty())
 	    return;
 
 	if (alignRight)
@@ -162,10 +162,11 @@ public class TextOverlay extends Overlay
         {
             // Draw background
             paint.setColor(0x7fffffff);
-            canvas.drawRoundRect(x - 10, y - paint.getFontSpacing(),
-                                 x + textWidth + 10,
-                                 y + textHeight - paint.getFontSpacing(),
-                                 10, 10, paint);
+            canvas.drawRoundRect(x - (dm.density * 10),
+                                 y - paint.getFontSpacing(),
+                                 x + textWidth + (dm.density * 10),
+                                 y + textHeight,
+                                 dm.density * 10, dm.density * 10, paint);
             paint.setColor(colour);
         }
 
@@ -173,7 +174,7 @@ public class TextOverlay extends Overlay
         for (String text: textList)
         {
             canvas.drawText(text, x, y, paint);
-            y += (alignBottom)? -paint.getFontSpacing(): paint.getTextSize();
+            y += (alignBottom)? -paint.getFontSpacing(): paint.getFontSpacing();
         }
     }
 }

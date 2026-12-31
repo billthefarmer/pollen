@@ -76,15 +76,13 @@ import java.net.URL;
 import java.text.DateFormat;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import uk.me.jstott.jcoord.LatLng;
-import uk.me.jstott.jcoord.OSRef;
 
 @SuppressWarnings("deprecation")
 public class Pollen extends Activity
@@ -158,6 +156,7 @@ public class Pollen extends Activity
     private ProgressBar progressBar;
     private TextOverlay leftOverlay;
     private TextOverlay rightOverlay;
+    private TextOverlay pollenOverlay;
 
     private GestureDetector gestureDetector;
     private ExecutorService executor;
@@ -239,6 +238,14 @@ public class Pollen extends Activity
         rightOverlay.setAlignBottom(false);
         rightOverlay.setAlignRight(true);
 
+        pollenOverlay = new TextOverlay(this);
+        overlayList.add(pollenOverlay);
+        pollenOverlay.setAlignBottom(false);
+        pollenOverlay.setAlignRight(false);
+        pollenOverlay.setOffset(60, 60);
+        pollenOverlay.setTextSize(16);
+        pollenOverlay.setDrawBack(true);
+
 
         if (savedInstanceState == null)
         {
@@ -287,11 +294,15 @@ public class Pollen extends Activity
                         location.setLatitude(point.getLatitude());
                         location.setLongitude(point.getLongitude());
                         showLocation(location);
+                        doPollen(location);
                     }
 
                     else
+                    {
                         // Show location from fix
                         showLocation(myLocation.getLastFix());
+                        doPollen(myLocation.getLastFix());
+                    }
                 }
 
                 return true;
@@ -495,74 +506,36 @@ public class Pollen extends Activity
         rightList.add(String.format(Locale.getDefault(),
                                    "%s, %s", latString, lngString));
         if (alt > 0.0)
+        {
             rightList.add(String.format(Locale.getDefault(),
                                         "Altitude: %1.0fm", alt));
-        if (alt > 0.0)
             rightList.add(String.format(Locale.getDefault(),
                                         "Accuracy: %1.0fm", acc));
+        }
         rightOverlay.setText(rightList);
 
-	long time = location.getTime();
-
-        String date = dateFormat.format(new Date());
-
         List<String> leftList = new ArrayList<String>();
+        String date = dateFormat.format(new Date());
         leftList.add(date);
-        try
-        {
-            LatLng coord = new LatLng(lat, lng);
-            coord.toOSGB36();
-
-            OSRef OSCoord = coord.toOSRef();
-
-	    double east = OSCoord.getEasting();
-	    double north = OSCoord.getNorthing();
-            String OSString =
-                OSCoord.getOsRefWithPrecisionOf(OSRef.Precision.SIX_DIGITS);
-
-            leftList.add(OSString);
-            leftList.add(String.format(Locale.getDefault(),
-                                       "%1.0f, %1.0f", east, north));
-            leftOverlay.setText(leftList);
-            map.invalidate();
-	}
-
-        catch (Exception e) {}
-
-        if (started)
-            return;
-
-        started = true;
-        executor.execute(() ->
-        {
-            try
-            {
-                List<Address> list = geocoder.getFromLocation(lat, lng, 1);
-                String postcode = list.get(0).getPostalCode();
-                map.post(() ->
-                {
-                    leftList.add(postcode);
-                    map.invalidate();
-                    started = false;
-                });
-            }
-
-            catch(Exception e) {}
-        });
+        leftOverlay.setText(leftList);
+        map.invalidate();
     }
 
     // doPollen
     private void doPollen(Location location)
     {
+        // Started
+        if (started)
+            return;
+
+        started = true;
+
         double lat = location.getLatitude();
 	double lng = location.getLongitude();
-
         String url = String.format(Locale.ENGLISH, AIR_QUALITY_URL, lat, lng);
 
         // Build message
         StringBuilder message = new StringBuilder();
-        message.append(dateFormat.format(new Date()));
-        message.append("\n\n");
 
         executor.execute(() ->
         {
@@ -765,8 +738,11 @@ public class Pollen extends Activity
                 map.post(() ->
                 {
                     progressBar.setVisibility(View.GONE);
-                    alertDialog(R.string.appName, message.toString(),
-                                android.R.string.ok);
+                    String result[] = message.toString().split("\n");
+                    List<String> leftList = Arrays.asList(result);
+                    pollenOverlay.setText(leftList);
+                    map.invalidate();
+                    started = false;
                 });
             }
 
@@ -781,6 +757,7 @@ public class Pollen extends Activity
                 } );
                 e.printStackTrace();
                 Log.d(TAG, e.getMessage() + "\n" + uri);
+                started = false;
             }
         });
     }
@@ -904,7 +881,7 @@ public class Pollen extends Activity
         if (dir < 0 || dir > 359)
             return "-";
 
-        int index = (int) Math.floor(dir / 22.5);
+        int index = ((int) Math.round((dir + 12.25) / 22.5)) % 16;
         return DIRECTIONS[index];
     }
 
@@ -1013,7 +990,6 @@ public class Pollen extends Activity
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle(R.string.appName);
 
-        DateFormat dateFormat = DateFormat.getDateTimeInstance();
         SpannableStringBuilder spannable =
             new SpannableStringBuilder(getText(R.string.version));
         Pattern pattern = Pattern.compile("%s");

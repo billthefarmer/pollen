@@ -144,6 +144,7 @@ public class Pollen extends Activity
     public static final String LOCATED = "located";
 
     public final static String PREF_TEXT = "pref_text";
+    public final static String PREF_ICONS = "pref_icons";
 
     private final static int REQUEST_PERMS = 1;
     private final static int POSTCODE_DELAY = 1000;

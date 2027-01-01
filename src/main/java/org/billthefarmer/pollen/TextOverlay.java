@@ -75,9 +75,23 @@ public class TextOverlay extends Overlay
         this.textList = textList;
 
         textWidth = 0;
-        for (String text: textList)
-            if (paint.measureText(text) > textWidth)
-                textWidth = paint.measureText(text);
+        if (drawBack)
+        {
+            for (String text: textList)
+                if (!text.isEmpty() &&
+                    paint.measureText(
+                        text.substring(0, text.lastIndexOf(" ") + 1)) > textWidth)
+                    textWidth = paint.measureText(
+                        text.substring(0, text.lastIndexOf(" ") + 1));
+        }
+
+        else
+        {
+            for (String text: textList)
+                if (paint.measureText(text) > textWidth)
+                    textWidth = paint.measureText(text);
+        }
+
         textHeight = paint.getFontSpacing() * textList.size();
     }
 
@@ -164,17 +178,41 @@ public class TextOverlay extends Overlay
             paint.setColor(0x7fffffff);
             canvas.drawRoundRect(x - (dm.density * 10),
                                  y - paint.getFontSpacing(),
-                                 x + textWidth + (dm.density * 10),
+                                 x + textWidth + paint.measureText("0000") +
+                                 (dm.density * 10),
                                  y + textHeight,
                                  dm.density * 10, dm.density * 10, paint);
             paint.setColor(colour);
+
+            // Draw the text
+            for (String text: textList)
+            {
+                if (!text.isEmpty())
+                {
+                    if (text.substring(text.lastIndexOf(" ")).length() < 5)
+                    {
+                        canvas.drawText(text.substring(0, text.lastIndexOf(" ")),
+                                        x, y, paint);
+                        canvas.drawText(text.substring(text.lastIndexOf(" ") + 1),
+                                        x + textWidth, y, paint);
+                    }
+
+                    else
+                        canvas.drawText(text, x, y, paint);
+                }
+
+                y += (alignBottom)? -paint.getFontSpacing(): paint.getFontSpacing();
+            }
         }
 
 	// Draw the text
-        for (String text: textList)
+        else
         {
-            canvas.drawText(text, x, y, paint);
-            y += (alignBottom)? -paint.getFontSpacing(): paint.getFontSpacing();
+            for (String text: textList)
+            {
+                canvas.drawText(text, x, y, paint);
+                y += (alignBottom)? -paint.getFontSpacing(): paint.getFontSpacing();
+            }
         }
     }
 }

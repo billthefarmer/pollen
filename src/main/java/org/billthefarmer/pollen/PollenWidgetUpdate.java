@@ -346,30 +346,53 @@ public class PollenWidgetUpdate extends Service
                                 temperature, precipitation,
                                 windSpeed,
                                 Pollen.getWindDirection(windDirection)));
-               handler.post(() ->
-               {
-                   // Get preferences
-                   SharedPreferences preferences =
-                       PreferenceManager.getDefaultSharedPreferences(this);
-                   // Get editor
-                   SharedPreferences.Editor editor = preferences.edit();
-                   editor.putString(Pollen.PREF_TEXT, message.toString());
-                   editor.apply();
-              
-                   // Get manager
-                   AppWidgetManager appWidgetManager =
-                       AppWidgetManager.getInstance(this);
-                   ComponentName provider = new
-                       ComponentName(this, PollenWidgetProvider.class);
 
-                   int appWidgetIds[] = appWidgetManager
-                       .getAppWidgetIds(provider);
-                   Intent broadcast = new
-                       Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-                   broadcast.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS,
-                                      appWidgetIds);
-                   sendBroadcast(broadcast);
-               });
+                String items[] = message.toString().split("\n");
+                StringBuilder text = new StringBuilder();
+                StringBuilder icons = new StringBuilder();
+                for (String item: items)
+                {
+                    if (!item.isEmpty())
+                    {
+                        if (item.substring(item.lastIndexOf(" ")).length() < 5)
+                        {
+                            icons.append(item.substring(item.lastIndexOf(" ") + 1));
+                            text.append(item.substring(0, item.lastIndexOf(" ")));
+                        }
+
+                        else
+                            text.append(item);
+                    }
+
+                    text.append("\n");
+                    icons.append("\n");
+                }
+
+                handler.post(() ->
+                {
+                    // Get preferences
+                    SharedPreferences preferences =
+                        PreferenceManager.getDefaultSharedPreferences(this);
+                    // Get editor
+                    SharedPreferences.Editor editor = preferences.edit();
+                    editor.putString(Pollen.PREF_TEXT, text.toString());
+                    editor.putString(Pollen.PREF_ICONS, icons.toString());
+                    editor.apply();
+              
+                    // Get manager
+                    AppWidgetManager appWidgetManager =
+                        AppWidgetManager.getInstance(this);
+                    ComponentName provider = new
+                        ComponentName(this, PollenWidgetProvider.class);
+
+                    int appWidgetIds[] = appWidgetManager
+                        .getAppWidgetIds(provider);
+                    Intent broadcast = new
+                        Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
+                    broadcast.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS,
+                                       appWidgetIds);
+                    sendBroadcast(broadcast);
+                });
             }
 
             catch (Exception e)

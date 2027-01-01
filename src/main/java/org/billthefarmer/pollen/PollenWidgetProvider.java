@@ -37,12 +37,14 @@ import android.widget.RemoteViews;
 
 import java.text.DateFormat;
 import java.util.Date;
+import java.util.Locale;
 
 // PollenWidgetProvider
 @SuppressWarnings("deprecation")
 public class PollenWidgetProvider extends AppWidgetProvider
 {
     public static final String TAG = "PollenWidgetProvider";
+    public static final String TITLE_TEMPLATE = "%s  %s";
 
     // onReceive
     @Override
@@ -77,10 +79,13 @@ public class PollenWidgetProvider extends AppWidgetProvider
             PreferenceManager.getDefaultSharedPreferences(context);
         String text =
             preferences.getString(Pollen.PREF_TEXT, "");
+        String icons =
+            preferences.getString(Pollen.PREF_ICONS, "");
 
         DateFormat format = DateFormat.getDateTimeInstance();
-        String title = context.getString(R.string.appName) + "  "
-            + format.format(new Date());
+        String title = String.format(Locale.getDefault(), TITLE_TEMPLATE,
+                                     context.getString(R.string.appName),
+                                     format.format(new Date()));
 
         // Create an Intent to launch Pollen
         Intent intent = new Intent(context, Pollen.class);
@@ -107,6 +112,7 @@ public class PollenWidgetProvider extends AppWidgetProvider
         views.setViewVisibility(R.id.progress, View.INVISIBLE);
         views.setTextViewText(R.id.title, title);
         views.setTextViewText(R.id.text, text);
+        views.setTextViewText(R.id.icons, icons);
 
         // Tell the AppWidgetManager to perform an update on the app
         // widgets.

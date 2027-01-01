@@ -20,5 +20,8 @@ jobs:
           distribution: 'oracle-openjdk'
           java-version: '21'
 
+      - name: Execute permission
+        run: chmod +x ./gradlew
+
       - name: Build with Gradle
         run: ./gradlew build

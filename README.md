@@ -13,7 +13,9 @@ map to show the data there. Touch the blue **Locate** button to return
 to your current location.
 
 The data is sourced from [Open-Meteo](https://open-meteo.com/). If
-there is no pollen data the app will show **? No Data 🛑**.
+there is no pollen data the app will show **? No Data 🛑**. The pollen
+data is removed from the screen when the map is moved. This is because
+there is a limit on the API used.
 
 ## Toolbar
 There are two icons on the toolbar.
@@ -28,7 +30,7 @@ are moving, the person icon is replaced by an arrow. The current time
 and date, OS six figure reference, and OS twelve figure reference are
 shown in the left upper corner of the map. The current longitude,
 latitude, altitude and accuracy are shown in the right upper corner of
-the map. If the map is panned, these figures will change to the
+the map. If the map is moved, these figures will change to the
 current map centre.
 
 ## Navigate

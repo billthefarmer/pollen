@@ -39,6 +39,7 @@ public class TextOverlay extends Overlay
 {
     private Paint paint;
     private List<String> textList;
+    private List<String> iconList;
 
     private final DisplayMetrics dm;
 
@@ -46,6 +47,7 @@ public class TextOverlay extends Overlay
     private float yOffset = 10;
     private int colour = 0xff000000;
     private float textWidth = 0;
+    private float iconWidth = 0;
     private float textHeight = 0;
 
     private boolean alignBottom = false;
@@ -75,22 +77,9 @@ public class TextOverlay extends Overlay
         this.textList = textList;
 
         textWidth = 0;
-        if (drawBack)
-        {
-            for (String text: textList)
-                if (!text.isEmpty() &&
-                    paint.measureText(
-                        text.substring(0, text.lastIndexOf(" ") + 1)) > textWidth)
-                    textWidth = paint.measureText(
-                        text.substring(0, text.lastIndexOf(" ") + 1));
-        }
-
-        else
-        {
-            for (String text: textList)
-                if (paint.measureText(text) > textWidth)
-                    textWidth = paint.measureText(text);
-        }
+        for (String text: textList)
+            if (paint.measureText(text + " ") > textWidth)
+                textWidth = paint.measureText(text + " ");
 
         textHeight = paint.getFontSpacing() * textList.size();
     }
@@ -99,6 +88,23 @@ public class TextOverlay extends Overlay
     public List<String> getText()
     {
         return this.textList;
+    }
+
+    // Set icons
+    public void setIcons(List<String> iconList)
+    {
+        this.iconList = iconList;
+
+        iconWidth = 0;
+        for (String icon: iconList)
+            if (paint.measureText(icon) > iconWidth)
+                iconWidth = paint.measureText(icon);
+    }
+
+    // Get icons
+    public List<String> getIcons()
+    {
+        return this.iconList;
     }
 
     // Set text size
@@ -178,30 +184,29 @@ public class TextOverlay extends Overlay
             paint.setColor(0x7fffffff);
             canvas.drawRoundRect(x - (dm.density * 10),
                                  y - paint.getFontSpacing(),
-                                 x + textWidth + paint.measureText("0000") +
+                                 x + textWidth + iconWidth +
                                  (dm.density * 10),
                                  y + textHeight,
                                  dm.density * 10, dm.density * 10, paint);
             paint.setColor(colour);
 
+            float startY = y;
             // Draw the text
             for (String text: textList)
             {
-                if (!text.isEmpty())
-                {
-                    if (text.substring(text.lastIndexOf(" ")).length() < 5)
-                    {
-                        canvas.drawText(text.substring(0, text.lastIndexOf(" ")),
-                                        x, y, paint);
-                        canvas.drawText(text.substring(text.lastIndexOf(" ") + 1),
-                                        x + textWidth, y, paint);
-                    }
+                canvas.drawText(text, x, y, paint);
 
-                    else
-                        canvas.drawText(text, x, y, paint);
-                }
+                y += (alignBottom)? -paint.getFontSpacing():
+                    paint.getFontSpacing();
+            }
 
-                y += (alignBottom)? -paint.getFontSpacing(): paint.getFontSpacing();
+            y = startY;
+            for (String icon: iconList)
+            {
+                canvas.drawText(icon, x + textWidth, y, paint);
+
+                y += (alignBottom)? -paint.getFontSpacing():
+                    paint.getFontSpacing();
             }
         }
 
@@ -211,7 +216,8 @@ public class TextOverlay extends Overlay
             for (String text: textList)
             {
                 canvas.drawText(text, x, y, paint);
-                y += (alignBottom)? -paint.getFontSpacing(): paint.getFontSpacing();
+                y += (alignBottom)? -paint.getFontSpacing():
+                    paint.getFontSpacing();
             }
         }
     }

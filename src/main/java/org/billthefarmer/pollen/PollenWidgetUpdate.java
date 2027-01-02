@@ -153,7 +153,8 @@ public class PollenWidgetUpdate extends Service
                                    lat, lng);
 
         // Build message
-        StringBuilder message = new StringBuilder();
+        StringBuilder text = new StringBuilder();
+        StringBuilder icons = new StringBuilder();
 
         executor.execute(() ->
         {
@@ -256,24 +257,41 @@ public class PollenWidgetUpdate extends Service
                 }
                 reader.endObject();
 
-                String pollen =
+                String pollen[] =
                     Pollen.getPollenText(alderPollen + birchPollen +
                                          olivePollen, grassPollen,
                                          mugwortPollen + ragweedPollen);
-
-                String uv = Pollen.getUVText(uvIndex);
-                String clearSky = Pollen.getUVText(uvIndexClearSky);
-                String air = Pollen.getAirQualityText(airQuality);
-                message.append(String.format(Locale.getDefault(),
-                                             Pollen.AIR_QUALITY_TEMPLATE,
-                                             pollen, uvIndex, uv,
-                                             uvIndexClearSky, clearSky,
-                                             airQuality, air));
+                text.append(String.format(Locale.getDefault(),
+                                          Pollen.POLLEN_TEMPLATE, pollen[0]));
+                text.append("\n");
+                icons.append(pollen[1]);
+                icons.append("\n");
+                String uv[] = Pollen.getUVText(uvIndex);
+                text.append(String.format(Locale.getDefault(),
+                                          Pollen.UV_TEMPLATE, uvIndex, uv[0]));
+                text.append("\n");
+                icons.append(uv[1]);
+                icons.append("\n");
+                String clearSky[] = Pollen.getUVText(uvIndexClearSky);
+                text.append(String.format(Locale.getDefault(),
+                                          Pollen.CLEAR_TEMPLATE,
+                                          uvIndexClearSky, clearSky[0]));
+                text.append("\n");
+                icons.append(clearSky[1]);
+                icons.append("\n");
+                String air[] = Pollen.getAirQualityText(airQuality);
+                text.append(String.format(Locale.getDefault(),
+                                          Pollen.AIR_QUALITY_TEMPLATE,
+                                          airQuality, air[0]));
+                text.append("\n");
+                icons.append(air[1]);
+                icons.append("\n");
             }
 
             catch (Exception e)
             {
                 e.printStackTrace();
+                Log.d(TAG, e.getMessage() + "\n" + url);
             }
         });
 
@@ -337,37 +355,26 @@ public class PollenWidgetUpdate extends Service
                 }
                 reader.endObject();
 
-                message.append("\n\n");
-                message.append(String.format
-                               (Locale.getDefault(),
-                                Pollen.WEATHER_TEMPLATE,
-                                Pollen.getWeatherText(weatherCode),
-                                Pollen.getWeatherEmoji(weatherCode),
-                                temperature, precipitation,
-                                windSpeed,
-                                Pollen.getWindDirection(windDirection)));
-
-                String items[] = message.toString().split("\n");
-                StringBuilder text = new StringBuilder();
-                StringBuilder icons = new StringBuilder();
-                for (String item: items)
-                {
-                    if (!item.isEmpty())
-                    {
-                        if (item.substring(item.lastIndexOf(" ")).length() < 5)
-                        {
-                            icons.append(item.substring(item.lastIndexOf(" ") + 1));
-                            text.append(item.substring(0, item.lastIndexOf(" ")));
-                        }
-
-                        else
-                            text.append(item);
-                    }
-
-                    text.append("\n");
-                    icons.append("\n");
-                }
-
+                text.append("\n");
+                icons.append("\n");
+                text.append(String.format(Locale.getDefault(),
+                                          Pollen.WEATHER_TEMPLATE,
+                                          Pollen.getWeatherText(weatherCode)));
+                text.append("\n");
+                icons.append(Pollen.getWeatherEmoji(weatherCode));
+                text.append(String.format(Locale.getDefault(),
+                                          Pollen.TEMPERATURE_TEMPLATE,
+                                          temperature));
+                text.append("\n");
+                text.append(String.format(Locale.getDefault(),
+                                          Pollen.PRECIPITATION_TEMPLATE,
+                                          precipitation));
+                text.append("\n");
+                text.append(String.format(Locale.getDefault(),
+                                          Pollen.WIND_TEMPLATE,
+                                          windSpeed,
+                                          Pollen.getWindDirection
+                                          (windDirection)));
                 handler.post(() ->
                 {
                     // Get preferences
@@ -398,6 +405,7 @@ public class PollenWidgetUpdate extends Service
             catch (Exception e)
             {
                 e.printStackTrace();
+                Log.d(TAG, e.getMessage() + "\n" + uri);
             }
         });
     }

@@ -125,18 +125,20 @@ public class Pollen extends Activity
         + "&current=temperature_2m,precipitation,"
         + "weather_code,wind_speed_10m,wind_direction_10m"
         + "&timezone=auto";
-    public final static String AIR_QUALITY_TEMPLATE =
-        "Pollen Index: %s\nUV Index: %.2f %s\nClear Sky: %.2f %s\n"
-        + "Air Quality: %.0f %s";
+    public final static String POLLEN_TEMPLATE = "Pollen Index: %s";
+    public final static String UV_TEMPLATE = "UV Index: %.2f %s";
+    public final static String CLEAR_TEMPLATE = "Clear Sky: %.2f %s";
+    public final static String AIR_QUALITY_TEMPLATE = "Air Quality: %.0f %s";
     public final static String DIRECTIONS[] =
     {"N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
      "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"};
-    public final static String POLLEN[] =
-    {"0 None ⬜", "1 Low 🟩", "2 Medium 🟨", "3 High 🟧",
-     "4 Very High 🟥", "? No Data 🛑"};
-    public final static String WEATHER_TEMPLATE =
-        "Weather: %s %s\nTemperature: %s°C\nPrecipitation: %smm\n"
-        + "Wind: %skm/h %s";
+    public final static String POLLEN[][] =
+    {{"0 None", "⬜"}, {"1 Low", "🟩"}, {"2 Medium", "🟨"},
+     {"3 High", "🟧"}, {"4 Very High", "🟥"}, {"? No Data", "🛑"}};
+    public final static String WEATHER_TEMPLATE = "Weather: %s";
+    public final static String TEMPERATURE_TEMPLATE = "Temperature: %s°C";
+    public final static String PRECIPITATION_TEMPLATE = "Precipitation: %smm";
+    public final static String WIND_TEMPLATE = "Wind: %skm/h %s";
 
     public static final String LOCATION = "location";
     public static final String MAPCENTRE = "mapcentre";
@@ -544,7 +546,8 @@ public class Pollen extends Activity
         String url = String.format(Locale.ENGLISH, AIR_QUALITY_URL, lat, lng);
 
         // Build message
-        StringBuilder message = new StringBuilder();
+        List<String> textList = new ArrayList<>();
+        List<String> iconList = new ArrayList<>();
 
         executor.execute(() ->
         {
@@ -649,18 +652,26 @@ public class Pollen extends Activity
                 }
                 reader.endObject();
 
-                String pollen = getPollenText(alderPollen + birchPollen +
-                                              olivePollen, grassPollen,
-                                              mugwortPollen + ragweedPollen);
-
-                String uv = getUVText(uvIndex);
-                String clearSky = getUVText(uvIndexClearSky);
-                String air = getAirQualityText(airQuality);
-                message.append(String.format(Locale.getDefault(),
-                                             AIR_QUALITY_TEMPLATE,
-                                             pollen, uvIndex, uv,
-                                             uvIndexClearSky, clearSky,
-                                             airQuality, air));
+                String pollen[] = getPollenText(alderPollen + birchPollen +
+                                                olivePollen, grassPollen,
+                                                mugwortPollen + ragweedPollen);
+                textList.add(String.format(Locale.getDefault(),
+                                           POLLEN_TEMPLATE, pollen[0]));
+                iconList.add(pollen[1]);
+                String uv[] = getUVText(uvIndex);
+                textList.add(String.format(Locale.getDefault(),
+                                           UV_TEMPLATE, uvIndex, uv[0]));
+                iconList.add(uv[1]);
+                String clearSky[] = getUVText(uvIndexClearSky);
+                textList.add(String.format(Locale.getDefault(),
+                                           CLEAR_TEMPLATE, uvIndexClearSky,
+                                           clearSky[0]));
+                iconList.add(clearSky[1]);
+                String air[] = getAirQualityText(airQuality);
+                textList.add(String.format(Locale.getDefault(),
+                                           AIR_QUALITY_TEMPLATE, airQuality,
+                                           air[0]));
+                iconList.add(air[1]);
             }
 
             catch (Exception e)
@@ -736,20 +747,28 @@ public class Pollen extends Activity
                 }
                 reader.endObject();
 
-                message.append("\n\n");
-                message.append(String.format(Locale.getDefault(),
-                                             WEATHER_TEMPLATE,
-                                             getWeatherText(weatherCode),
-                                             getWeatherEmoji(weatherCode),
-                                             temperature, precipitation,
-                                             windSpeed,
-                                             getWindDirection(windDirection)));
+                textList.add("");
+                iconList.add("");
+                textList.add(String.format(Locale.getDefault(),
+                                           WEATHER_TEMPLATE,
+                                           getWeatherText(weatherCode)));
+                iconList.add(getWeatherEmoji(weatherCode));
+                textList.add(String.format(Locale.getDefault(),
+                                           TEMPERATURE_TEMPLATE,
+                                           temperature));
+                textList.add(String.format(Locale.getDefault(),
+                                           PRECIPITATION_TEMPLATE,
+                                           precipitation));
+                textList.add(String.format(Locale.getDefault(),
+                                           WIND_TEMPLATE,
+                                           windSpeed,
+                                           getWindDirection(windDirection)));
+
                 map.post(() ->
                 {
                     progressBar.setVisibility(View.GONE);
-                    String result[] = message.toString().split("\n");
-                    List<String> pollenList = Arrays.asList(result);
-                    pollenOverlay.setText(pollenList);
+                    pollenOverlay.setText(textList);
+                    pollenOverlay.setIcons(iconList);
                     map.invalidate();
                     started = false;
                 });
@@ -895,7 +914,7 @@ public class Pollen extends Activity
     }
 
     // getPollenText
-    public static String getPollenText(int tree, int grass, int weed)
+    public static String[] getPollenText(int tree, int grass, int weed)
     {
         if ((tree + grass + weed) < 0)
             return POLLEN[5];
@@ -945,44 +964,44 @@ public class Pollen extends Activity
     }
 
     // getUVText
-    public static String getUVText(double uv)
+    public static String[] getUVText(double uv)
     {
         if (uv <= 2.0)
-            return "Low 🟩"; // Green
+            return new String[] {"Low", "🟩"}; // Green
 
         else if (uv <= 5.0)
-            return "Moderate 🟨"; // Yellow
+            return new String[] {"Moderate", "🟨"}; // Yellow
 
         else if (uv <= 7.0)
-            return "High 🟧"; // Orange
+            return new String[] {"High", "🟧"}; // Orange
 
         else if (uv <= 10.0)
-            return "Very High 🟥"; // Red
+            return new String[] {"Very High", "🟥"}; // Red
 
         else
-            return "Extreme 🟪"; // Purple
+            return new String[] {"Extreme", "🟪"}; // Purple
     }
 
     // getAirQualityText
-    public static String getAirQualityText(double value)
+    public static String[] getAirQualityText(double value)
     {
         if (value <= 19)
-            return "Good 🟩"; // Green
+            return new String[] {"Good", "🟩"}; // Green
 
         else if (value <= 39)
-            return "Fair 🟨"; // Yellow
+            return new String[] {"Fair", "🟨"}; // Yellow
 
         else if (value <= 59)
-            return "Moderate 🟧"; // Orange
+            return new String[] {"Moderate", "🟧"}; // Orange
 
         else if (value <= 79)
-            return "Poor 🟥"; // Red
+            return new String[] {"Poor", "🟥"}; // Red
 
         else if (value <= 99)
-            return "Very Poor 🟪"; // Purple
+            return new String[] {"Very Poor", "🟪"}; // Purple
 
         else
-            return "Extremely Poor ⬛"; // Black
+            return new String[] {"Extremely Poor", "⬛"}; // Black
     }
 
     // help
